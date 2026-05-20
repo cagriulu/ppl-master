@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPL Master Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0f;--s1:#141416;--s2:#1c1c20;--s3:#242428;--s4:#2e2e34;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#eeeae3;--muted:#5a5a62;--muted2:#8a8a94;
+  --accent:#d4a574;--accent2:#e8c49a;--gold:#c9933a;
+  --green:#00b894;--red:#e17055;--blue:#0984e3;--purple:#6c5ce7;
+  --protein:#e17055;--carb:#0984e3;--fat:#00b894;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
+
+/* SHELL */
+.shell{display:grid;grid-template-columns:56px 1fr;grid-template-rows:52px 1fr;height:100vh;}
+
+/* TOPBAR */
+.topbar{grid-column:1/-1;display:flex;align-items:center;padding:0 20px;border-bottom:0.5px solid var(--border);background:var(--s1);gap:16px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.12em;color:var(--accent);}
+.topbar-sep{width:1px;height:24px;background:var(--border2);}
+.topbar-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+.topbar-right{margin-left:auto;display:flex;gap:4px;}
+.tbtn{font-family:'DM Mono',monospace;font-size:10px;padding:5px 10px;border-radius:6px;border:0.5px solid var(--border);color:var(--muted2);cursor:pointer;background:transparent;transition:all .15s;}
+.tbtn:hover,.tbtn.active{background:var(--s2);color:var(--accent);border-color:var(--accent);}
+
+/* SIDENAV */
+.sidenav{border-right:0.5px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;background:var(--s1);}
+.snbtn{width:40px;height:40px;border-radius:8px;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .2s;position:relative;}
+.snbtn:hover{background:var(--s2);}
+.snbtn.active{background:var(--s2);}
+.snbtn.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:2px;height:24px;background:var(--accent);border-radius:0 2px 2px 0;}
+.snlabel{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;}
+.snbtn.active .snlabel{color:var(--accent);}
+.sndot{width:4px;height:4px;border-radius:50%;background:var(--muted);}
+.snbtn.active .sndot{background:var(--accent);}
+
+/* CONTENT */
+.content{overflow:hidden;position:relative;}
+.view{display:none;height:100%;overflow-y:auto;}
+.view.active{display:block;}
+
+/* SECTION */
+.section{padding:20px;}
+.sec-title{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid var(--border);}
+
+/* CARDS */
+.card{background:var(--s1);border:0.5px solid var(--border);border-radius:12px;padding:16px;}
+.card-sm{background:var(--s2);border:0.5px solid var(--border);border-radius:8px;padding:12px;}
+
+/* GRID UTILS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;}
+
+/* ── BESLENME VIEW ── */
+.macro-ring-row{display:grid;grid-template-columns:180px 1fr;gap:16px;margin-bottom:16px;}
+.ring-wrap{position:relative;width:140px;height:140px;margin:0 auto;}
+.ring-svg{width:140px;height:140px;transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--s3);stroke-width:9;}
+.ring-fill{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1);}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-cal{font-size:24px;font-weight:600;line-height:1;}
+.ring-lbl{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+.ring-remain{font-size:11px;margin-top:6px;text-align:center;}
+.macro-bars{display:flex;flex-direction:column;gap:10px;justify-content:center;}
+.mbar-row{display:grid;grid-template-columns:80px 1fr 60px;gap:8px;align-items:center;}
+.mbar-label{font-size:12px;color:var(--muted2);}
+.mbar-track{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.mbar-fill{height:100%;border-radius:2px;transition:width .5s;}
+.mbar-val{font-family:'DM Mono',monospace;font-size:11px;text-align:right;}
+
+.day-toggle{display:flex;gap:4px;margin-bottom:14px;background:var(--s1);border-radius:8px;padding:4px;border:0.5px solid var(--border);}
+.dtbtn{flex:1;padding:6px;text-align:center;border-radius:6px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;}
+.dtbtn.active{background:var(--s3);color:var(--accent);}
+
+.target-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.tcard{background:var(--s2);border-radius:8px;padding:10px;text-align:center;border:0.5px solid var(--border);}
+.tcard-lbl{font-family:'DM Mono',monospace;font-size:8px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.tcard-val{font-size:15px;font-weight:600;}
+
+/* FOOD ENTRY */
+.food-entry{background:var(--s1);border:0.5px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;}
+.entry-labels{display:grid;grid-template-columns:1fr 70px 70px 70px 70px 32px;gap:6px;margin-bottom:6px;}
+.entry-label{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);text-transform:uppercase;}
+.entry-row{display:grid;grid-template-columns:1fr 70px 70px 70px 70px 32px;gap:6px;align-items:center;margin-bottom:8px;}
+.einput{background:var(--s2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;outline:none;width:100%;}
+.einput:focus{border-color:var(--accent);}
+.einput::placeholder{color:var(--muted);}
+.eadd{background:var(--accent);border:none;border-radius:6px;color:var(--bg);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;padding:6px 10px;cursor:pointer;white-space:nowrap;}
+.eadd:hover{background:var(--accent2);}
+
+/* SEARCH */
+.search-wrap{display:flex;gap:6px;margin-bottom:8px;}
+.search-input{flex:1;background:var(--s2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 10px;outline:none;}
+.search-input:focus{border-color:var(--accent);}
+.cat-scroll{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none;}
+.cat-scroll::-webkit-scrollbar{display:none;}
+.catbtn{font-family:'DM Mono',monospace;font-size:9px;padding:4px 8px;border-radius:4px;border:0.5px solid var(--border);background:var(--s2);color:var(--muted2);cursor:pointer;white-space:nowrap;transition:all .15s;}
+.catbtn.active,.catbtn:hover{border-color:var(--accent);color:var(--accent);}
+.food-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow-y:auto;margin-bottom:10px;}
+.fbtn{font-family:'DM Mono',monospace;font-size:9px;padding:3px 8px;border-radius:4px;border:0.5px solid var(--border);background:var(--s2);color:var(--muted2);cursor:pointer;transition:all .15s;}
+.fbtn:hover{border-color:var(--accent2);color:var(--accent2);}
+
+/* MEAL LIST */
+.meal-list{display:flex;flex-direction:column;gap:4px;}
+.meal-item{display:grid;grid-template-columns:1fr 55px 45px 45px 45px 28px;align-items:center;gap:6px;padding:8px 10px;background:var(--s2);border-radius:6px;border:0.5px solid var(--border);}
+.meal-name{font-size:12px;font-weight:500;}
+.meal-macro{font-family:'DM Mono',monospace;font-size:10px;}
+.meal-del{width:24px;height:24px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:4px;font-size:13px;display:flex;align-items:center;justify-content:center;}
+.meal-del:hover{background:rgba(225,112,85,0.15);color:var(--red);}
+.empty-msg{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-align:center;padding:20px;background:var(--s2);border-radius:8px;border:0.5px dashed var(--border2);}
+
+/* ÖĞÜN SECTIONS */
+.meal-section{margin-bottom:14px;}
+.meal-section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.meal-section-title{font-family:'DM Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2);}
+.meal-section-cal{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);}
+
+/* ── ANTRENMAN VIEW ── */
+.workout-layout{display:grid;grid-template-columns:1fr 1fr;gap:0;height:100%;}
+.ex-list{border-right:0.5px solid var(--border);overflow-y:auto;padding:16px;}
+.ex-detail{overflow-y:auto;padding:16px;}
+.ex-card{padding:10px 12px;border-radius:8px;cursor:pointer;transition:all .15s;border:0.5px solid transparent;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;margin-bottom:2px;}
+.ex-card:hover{background:var(--s2);}
+.ex-card.sel{background:var(--s2);border-color:var(--border2);}
+.ex-card-name{font-size:12px;font-weight:500;}
+.ex-card-meta{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);}
+.ex-badges{display:flex;gap:3px;}
+.ebadge{font-family:'DM Mono',monospace;font-size:8px;padding:2px 5px;border-radius:3px;}
+.eb-g{background:rgba(108,92,231,0.15);color:#a29bfe;}
+.eb-h{background:rgba(0,184,148,0.15);color:#55efc4;}
+.ex-name-big{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.06em;margin-bottom:6px;}
+.ex-badges-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;}
+.badge-info{font-family:'DM Mono',monospace;font-size:9px;padding:3px 7px;border-radius:4px;background:var(--s2);color:var(--muted2);border:0.5px solid var(--border);}
+.ex-sci{font-size:11px;color:var(--muted2);line-height:1.7;border-left:2px solid var(--gold);padding-left:10px;margin-bottom:12px;}
+.set-table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;}
+.set-table th{font-family:'DM Mono',monospace;font-size:8px;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 8px 5px 0;}
+.set-table td{padding:5px 8px 5px 0;color:var(--muted2);border-bottom:0.5px solid var(--border);}
+.set-table tr:last-child td{border:none;}
+.set-type-warm{color:var(--muted);font-style:italic;}
+.set-type-work{color:var(--accent2);font-weight:500;}
+.tip-row{display:flex;gap:6px;font-size:11px;color:var(--muted2);line-height:1.6;margin-bottom:4px;}
+.tip-dot{color:var(--gold);flex-shrink:0;}
+
+/* ── PROGRAM TAB ── */
+.prog-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;height:100%;}
+.prog-day{border-right:0.5px solid var(--border);overflow-y:auto;padding:14px;}
+.prog-day:last-child{border-right:none;}
+.prog-day-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.06em;color:var(--accent);margin-bottom:2px;}
+.prog-day-sub{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:10px;}
+.prog-ex{padding:7px 9px;background:var(--s2);border-radius:6px;margin-bottom:4px;border:0.5px solid var(--border);}
+.prog-ex-name{font-size:11px;font-weight:500;margin-bottom:2px;}
+.prog-ex-meta{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);}
+.rir-badge{display:inline-block;font-family:'DM Mono',monospace;font-size:8px;padding:1px 5px;border-radius:3px;margin-left:4px;}
+.rb-rir{background:rgba(108,92,231,0.15);color:#a29bfe;}
+.rb-fail{background:rgba(0,184,148,0.15);color:#55efc4;}
+
+/* ── SUPPLEMENT VIEW ── */
+.supp-layout{padding:20px;}
+.supp-timeline{display:flex;flex-direction:column;gap:8px;}
+.supp-slot{background:var(--s1);border:0.5px solid var(--border);border-radius:10px;overflow:hidden;}
+.supp-slot-hdr{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:10px;padding:10px 14px;}
+.slot-time{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--accent2);}
+.slot-items{display:flex;flex-wrap:wrap;gap:5px;}
+.slot-pill{font-family:'DM Mono',monospace;font-size:9px;padding:3px 8px;border-radius:4px;border:0.5px solid var(--border2);color:var(--muted2);cursor:pointer;transition:all .15s;}
+.slot-pill.done{background:rgba(0,184,148,0.1);border-color:rgba(0,184,148,0.3);color:var(--green);}
+.slot-tag{font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:3px;}
+.tag-morning{background:rgba(212,165,116,0.15);color:var(--accent);}
+.tag-pre{background:rgba(225,112,85,0.15);color:var(--red);}
+.tag-post{background:rgba(0,184,148,0.15);color:var(--green);}
+.tag-night{background:rgba(90,90,98,0.2);color:var(--muted2);}
+.supp-note{padding:8px 14px;font-size:11px;color:var(--muted);border-top:0.5px solid var(--border);line-height:1.6;}
+.supp-progress{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:16px;}
+.sp-item{background:var(--s2);border-radius:8px;padding:8px 6px;text-align:center;border:0.5px solid var(--border);cursor:pointer;transition:all .15s;}
+.sp-item.done{background:rgba(0,184,148,0.08);border-color:rgba(0,184,148,0.25);}
+.sp-name{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted2);margin-bottom:4px;}
+.sp-item.done .sp-name{color:var(--green);}
+.sp-check{font-size:14px;}
+
+/* ── SU ── */
+.water-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.wglass{width:32px;height:32px;border-radius:6px;border:1.5px solid var(--border2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .2s;color:var(--muted);}
+.wglass.filled{background:rgba(9,132,227,0.12);border-color:var(--blue);color:var(--blue);}
+.water-total{font-family:'DM Mono',monospace;font-size:12px;color:var(--blue);margin-left:auto;}
+
+/* SCROLL */
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--s3);border:0.5px solid var(--border2);border-radius:8px;padding:8px 16px;font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2);transition:transform .3s;z-index:999;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">PPL</div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-sub">Master Dashboard</div>
+    <div class="topbar-right">
+      <button class="tbtn active" onclick="switchView('beslenme')" id="tbtn-beslenme">Beslenme</button>
+      <button class="tbtn" onclick="switchView('antrenman')" id="tbtn-antrenman">Antrenman</button>
+      <button class="tbtn" onclick="switchView('program')" id="tbtn-program">Program</button>
+      <button class="tbtn" onclick="switchView('supplement')" id="tbtn-supplement">Supplement</button>
+    </div>
+  </div>
+
+  <div class="sidenav" id="sidenav"></div>
+
+  <div class="content">
+
+    <!-- ══ BESLENME VIEW ══ -->
+    <div class="view active" id="view-beslenme">
+      <div class="section">
+
+        <div class="day-toggle">
+          <button class="dtbtn active" onclick="setDayType('training')">🏋️ Antrenman Günü</button>
+          <button class="dtbtn" onclick="setDayType('rest')">😴 Dinlenme Günü</button>
+        </div>
+
+        <div class="target-row">
+          <div class="tcard"><div class="tcard-lbl">Kalori</div><div class="tcard-val" id="t-cal" style="color:var(--accent)">2300</div></div>
+          <div class="tcard"><div class="tcard-lbl">Protein</div><div class="tcard-val" id="t-pro" style="color:var(--protein)">160g</div></div>
+          <div class="tcard"><div class="tcard-lbl">Karbonhidrat</div><div class="tcard-val" id="t-carb" style="color:var(--carb)">240g</div></div>
+          <div class="tcard"><div class="tcard-lbl">Yağ</div><div class="tcard-val" id="t-fat" style="color:var(--fat)">65g</div></div>
+        </div>
+
+        <div class="macro-ring-row">
+          <div class="card" style="display:flex;flex-direction:column;align-items:center;padding:16px;">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 140 140">
+                <circle class="ring-bg" cx="70" cy="70" r="58"/>
+                <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="58" stroke="var(--accent)" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-cal" id="ring-cal">0</div>
+                <div class="ring-lbl">kcal</div>
+              </div>
+            </div>
+            <div class="ring-remain" id="ring-remain" style="color:var(--green);font-size:11px;margin-top:8px;">2300 kcal kaldı</div>
+          </div>
+          <div class="card">
+            <div class="macro-bars">
+              <div class="mbar-row">
+                <div class="mbar-label" style="color:var(--protein)">Protein</div>
+                <div class="mbar-track"><div class="mbar-fill" id="bar-pro" style="background:var(--protein);width:0%"></div></div>
+                <div class="mbar-val" id="val-pro" style="color:var(--protein)">0 / 160g</div>
+              </div>
+              <div class="mbar-row">
+                <div class="mbar-label" style="color:var(--carb)">Karbonhidrat</div>
+                <div class="mbar-track"><div class="mbar-fill" id="bar-carb" style="background:var(--carb);width:0%"></div></div>
+                <div class="mbar-val" id="val-carb" style="color:var(--carb)">0 / 240g</div>
+              </div>
+              <div class="mbar-row">
+                <div class="mbar-label" style="color:var(--fat)">Yağ</div>
+                <div class="mbar-track"><div class="mbar-fill" id="bar-fat" style="background:var(--fat);width:0%"></div></div>
+                <div class="mbar-val" id="val-fat" style="color:var(--fat)">0 / 65g</div>
+              </div>
+              <div class="mbar-row">
+                <div class="mbar-label" style="color:var(--muted2)">Öğün</div>
+                <div class="mbar-track"><div class="mbar-fill" id="bar-meal" style="background:var(--accent);width:0%"></div></div>
+                <div class="mbar-val" id="val-meal" style="color:var(--accent)">0 / 3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOOD ENTRY -->
+        <div class="food-entry">
+          <div class="entry-labels">
+            <div class="entry-label">Yemek adı</div>
+            <div class="entry-label">Kalori</div>
+            <div class="entry-label">Protein g</div>
+            <div class="entry-label">Karb g</div>
+            <div class="entry-label">Yağ g</div>
+            <div></div>
+          </div>
+          <div class="entry-row">
+            <input class="einput" id="f-name" placeholder="ör. Tavuk göğsü 150g" onkeydown="if(event.key==='Enter')addFood()"/>
+            <input class="einput" id="f-cal" type="number" placeholder="kcal" min="0"/>
+            <input class="einput" id="f-pro" type="number" placeholder="g" min="0"/>
+            <input class="einput" id="f-carb" type="number" placeholder="g" min="0"/>
+            <input class="einput" id="f-fat" type="number" placeholder="g" min="0"/>
+            <button class="eadd" onclick="addFood()">+</button>
+          </div>
+          <div class="search-wrap">
+            <input class="search-input" id="food-search" placeholder="🔍 Ara — tavuk, yulaf, whey..." oninput="filterFoods()"/>
+          </div>
+          <div class="cat-scroll" id="cat-btns"></div>
+          <div class="food-grid" id="food-grid"></div>
+        </div>
+
+        <!-- MEAL SECTIONS -->
+        <div id="meal-sections"></div>
+
+        <!-- WATER -->
+        <div class="card" style="margin-top:12px;">
+          <div class="sec-title" style="margin-bottom:0">Su Takibi — Hedef 3.5L</div>
+          <div class="water-row">
+            <div id="water-glasses" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+            <div class="water-total" id="water-total">0 / 3.5L</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ ANTRENMAN VIEW ══ -->
+    <div class="view" id="view-antrenman">
+      <div class="workout-layout">
+        <div class="ex-list">
+          <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.1em;" id="workout-day-title">Gün seç</div>
+          <div id="ex-list-inner"></div>
+        </div>
+        <div class="ex-detail" id="ex-detail">
+          <div style="height:100%;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">Bir egzersiz seç</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PROGRAM VIEW ══ -->
+    <div class="view" id="view-program">
+      <div class="prog-grid" id="prog-grid"></div>
+    </div>
+
+    <!-- ══ SUPPLEMENT VIEW ══ -->
+    <div class="view" id="view-supplement">
+      <div class="supp-layout">
+        <div class="sec-title">Supplement & Vitamin Takibi</div>
+        <div class="supp-progress" id="supp-progress"></div>
+        <div class="sec-title">Günlük Takvim</div>
+        <div class="supp-timeline" id="supp-timeline"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA — PROGRAM
+// ══════════════════════════════════════════════════
+const DAYS = [
+  {id:0,short:'G1',name:'Gün 1',sub:'Üst Göğüs & Omuz',exercises:[
+    {name:'Chest Press (Makine)',sets:'2',reps:'5–6',rir:'RIR 1',guc:6.5,hip:8.5,
+     warmup:[{pct:50,rep:10},{pct:70,rep:5},{pct:85,rep:3}],
+     science:'Pectoralis major\'u mekanik gerilim altında yükler. Güray felsefesi: 3 ısınma + 2 etkili çalışma seti — çöp hacim yok, her set maksimum motor ünite katılımı.',
+     tips:['En açık noktada 1 sn bekle — gerilmiş pozisyon MG zirvesi.','RIR 1 — tükenişe 1 rep kala dur.','Dirsekleri 70–75° aç.']},
+    {name:'İnkline SM Bench Press',sets:'3',reps:'5–6',rir:'RIR 1',guc:7.5,hip:8.0,
+     warmup:[{pct:60,rep:5},{pct:80,rep:3}],
+     science:'45° inkline üst göğüs klavikular başını izole eder. V-taper için kritik. 2 ısınma yeterli — göğüs Chest Press\'ten aktif.',
+     tips:['Kürek kemiklerini sıkıştır.','İniş 2–3 sn yavaş, çıkış patlayıcı.','Omuz yorgun — Gün 4\'ten hafif gelir.']},
+    {name:'Pec Deck Fly (Makine)',sets:'2',reps:'10–12',rir:'Failure',guc:4.0,hip:9.0,
+     warmup:[],
+     science:'Kasılmış pozisyonda peak göğüs gerilimi. Göğüs compound hareketlerden aktif, ısınma çöp hacim. Güray: izolasyonda failure\'a git.',
+     tips:['Kollar kapandığında 1 sn kasılı kal.','Dirseği hafif bükük tut.','2 temiz failure seti yeterli.']},
+    {name:'SM Overhead Press',sets:'3',reps:'6–8',rir:'RIR 1',guc:8.5,hip:7.5,
+     warmup:[{pct:45,rep:8},{pct:65,rep:5},{pct:80,rep:3}],
+     science:'Deltoid anterior ve medial başlarını yükler. Bu günde göğüsten sonra omuz yorgun — Gün 4\'te taze girilir, çok daha ağır.',
+     tips:['50 kg civarı — omuz yorgun.','Bar kulak hizasından geçmeli.','Core sıkı, bel nötral.']},
+    {name:'Kablo Lateral Raise',sets:'3',reps:'8–10',rir:'Failure',guc:3.5,hip:9.0,
+     warmup:[],
+     science:'Kablo lateral raise, dumbbell\'a göre gerilmiş pozisyonda %40 fazla medial delt aktivasyonu. V-taper\'ın temel taşı.',
+     tips:['Bilek-dirsek-omuz hizasında.','Trap\'a çıkmasın.','Güray: failure\'a git, son 2–3 tekrar asıl uyaran.']},
+    {name:'Triceps Pushdown',sets:'2',reps:'6–8',rir:'Failure',guc:4.5,hip:8.5,
+     warmup:[],
+     science:'Lateral ve medial başı izole eder. Compound hareketlerden triceps aktif, ısınma gereksiz.',
+     tips:['Dirsekler gövdeye yapışık.','Tam uzanmada 1 sn.','Failure\'a git.']},
+    {name:'OH Triceps Extension',sets:'3',reps:'8–10',rir:'Failure',guc:5.0,hip:9.0,
+     warmup:[],
+     science:'Uzun başı gerilmiş pozisyonda maksimize eder. Güray felsefesi: gerilmiş pozisyon sarkomerleri maksimum uzunlukta yükler — hypertrofik sinyal güçlenir.',
+     tips:['Gerilmiş pozisyonda 1 sn bekle.','Dirsekler sabit.','Pushdown + Extension tüm triceps başlarını kapsar.']}
+  ]},
+  {id:1,short:'G2',name:'Gün 2',sub:'Sırt & Biceps & Ön Kol',exercises:[
+    {name:'Deadlift (Bar)',sets:'2',reps:'3–6',rir:'RIR 1–2',guc:10.0,hip:7.5,
+     warmup:[{pct:44,rep:8},{pct:74,rep:4},{pct:89,rep:2}],
+     science:'Tüm posterior zinciri simultane aktive eder, en yüksek sistemik hormonal yanıt. Güray\'ın programında yok ama bu programın en değerli hareketi. 3 ısınma + 2 çalışma seti.',
+     tips:['60×8 → 100×4 → 120×2 → çalışma.','Bar yerde 1 sn gerilimde tut.','Valsalva nefes — core basıncı.']},
+    {name:'Lat Pulldown',sets:'2',reps:'6–8',rir:'RIR 1–Failure',guc:6.0,hip:8.5,
+     warmup:[{pct:60,rep:8}],
+     science:'Lat\'ı gerilmiş pozisyonda maksimum yük altında bırakır. Deadlift\'ten sırt aktif, 1 ısınma yeterli.',
+     tips:['Kollar tam uzandığında 1 sn.','Göğsü yukarı çıkar.','63 kg → 70 kg progressyonu.']},
+    {name:'T-Bar Row',sets:'3',reps:'6–8',rir:'RIR 1–Failure',guc:8.0,hip:8.5,
+     warmup:[{pct:60,rep:6}],
+     science:'Orta sırtın en etkin compound hareketi. Tam uzanma + kasılma çift taraflı MG.',
+     tips:['Tam uzanmada 1 sn — gerilmiş MG zirvesi.','Gövde 45° sabit.','Momentum kullanma.']},
+    {name:'Cable Row',sets:'2',reps:'8–10',rir:'Failure',guc:7.0,hip:8.5,
+     warmup:[],
+     science:'Orta sırt ve rhomboid izolasyonunu tamamlar. Sırt aktif, ısınma çöp hacim.',
+     tips:['Uzanmada öne çekilip 1 sn.','Kasılmada 1 sn tut.','Güray: 2 kaliteli set 4 yorgun setten üstün.']},
+    {name:'Incline Dumbbell Curl',sets:'3',reps:'6–8',rir:'Failure',guc:5.5,hip:9.5,
+     warmup:[{pct:50,rep:8}],
+     science:'Biceps uzun başını tam gerilmiş pozisyonda yükler. 1 his seti + 3 çalışma seti. Gerilmiş pozisyon protein sentezini %40 artırır.',
+     tips:['Kol en geride 1 sn — bu hareketin özü.','22.5 kg → 20 kg yapısı temiz failure.','Omzu sabit tut.']},
+    {name:'Cable Curl',sets:'3',reps:'6–8',rir:'Failure',guc:4.0,hip:8.5,
+     warmup:[],
+     science:'Sabit kablo gerilimi tüm ROM boyunca bicepsi yükler. Biceps aktif, ısınma gereksiz.',
+     tips:['Zirve noktasında 1 sn.','Dirsekler sabit.','Failure\'a git.']},
+    {name:'Reverse Curl',sets:'2',reps:'10–12',rir:'Failure',guc:4.0,hip:8.0,
+     warmup:[],
+     science:'Pronasyon brachioradialis ve brachialis\'i maksimize eder. ÖNCE bu, sonra Hammer — bizzat test edildi.',
+     tips:['Önce Reverse, sonra Hammer.','Bilek bükülmemeli.','15 kg ile 10 rep hedef.']},
+    {name:'Hammer Curl',sets:'2',reps:'8–10',rir:'Failure',guc:4.0,hip:8.5,
+     warmup:[],
+     science:'Nötr bilek brachialis\'i izole eder. Reverse\'den sonra brachioradialis yorgun, brachialis öne çıkar.',
+     tips:['Bilek nötral, dirsek sabit.','Reverse\'den sonra failure kolay.','35 kg hedef.']}
+  ]},
+  {id:2,short:'G3',name:'Gün 3',sub:'Bacak',exercises:[
+    {name:'Leg Press',sets:'3',reps:'6–8',rir:'RIR 1–2',guc:5.5,hip:8.5,
+     warmup:[{pct:55,rep:8}],
+     science:'Quad ve glute\'u simultane yükler. Güray\'ın programında da ilk sıraya alınmış — genel ısınma sağlar, Hack Squat\'a taze girilir.',
+     tips:['110 kg × 10 hedef.','Dizleri kilitleme.','Güray: RIR 1–2, compound\'da CNS\'i koru.']},
+    {name:'Hack Squat (Makine)',sets:'3',reps:'6–8',rir:'RIR 1–2',guc:6.0,hip:9.5,
+     warmup:[{pct:50,rep:10},{pct:70,rep:5},{pct:85,rep:3}],
+     science:'Quad izolasyonu açısından serbest squat\'tan üstün. Gövde sabitlenidir, tüm yük quada gider. Dip noktada gerilmiş pozisyon MG.',
+     tips:['Dip noktada 1 sn — elastik enerji kullanma.','Diz parmak önüne geçmesin.','Form > ağırlık.']},
+    {name:'Leg Extension',sets:'3',reps:'8–10',rir:'Failure',guc:3.5,hip:9.0,
+     warmup:[{pct:55,rep:10}],
+     science:'Quad\'ı tam izolasyonda yükleyen tek eklem hareketi. Kasılmış pozisyon peak gerilim.',
+     tips:['Zirve noktasında 1–2 sn.','İniş 2 sn — eksantrik faz.','Failure\'a git.']},
+    {name:'Lying Leg Curl',sets:'3',reps:'8–10',rir:'RIR 1',guc:4.0,hip:8.5,
+     warmup:[{pct:55,rep:10}],
+     science:'Hamstringleri gerilmiş pozisyonda yükler. Lying pozisyonda kalça nötral, hamstring tam elongasyon.',
+     tips:['İniş 2 sn — eksantrik kritik.','Kalça kalkmasın.','RIR 1 — hamstring DOMS\'u yönet.']},
+    {name:'Standing Calf Raise',sets:'3',reps:'12–15',rir:'Failure',guc:3.5,hip:8.5,
+     warmup:[],
+     science:'Gastrocnemius yüksek tonik kas — tam ROM şart. Gün 3 + Gün 5\'te 6 set MEV eşiği.',
+     tips:['Dip noktada 1–2 sn — tam elongasyon.','Zirve noktasında 1 sn.','Yarım hareket işe yaramaz.']}
+  ]},
+  {id:3,short:'G4',name:'Gün 4',sub:'Omuz & Üst Göğüs',exercises:[
+    {name:'SM Overhead Press',sets:'3',reps:'6–8',rir:'RIR 1',guc:8.5,hip:7.5,
+     warmup:[{pct:45,rep:8},{pct:65,rep:5},{pct:82,rep:3}],
+     science:'Bu günün güç bloğu. Omuz taze — 55 kg × 9/8/7 bu günde geldi, kanıtlandı. 3 ısınma + 3 çalışma seti.',
+     tips:['55 kg hedef — taze omuzla mümkün.','Kürek kemikleri sıkıştırılmış.','Güray: RIR 1, CNS\'i yönet.']},
+    {name:'Kablo Lateral Raise',sets:'3',reps:'8–10',rir:'Failure',guc:3.5,hip:9.0,
+     warmup:[],
+     science:'OHP\'den omuz aktif, ısınma gereksiz. Haftalık 6 set lateral delt MEV\'i karşılar.',
+     tips:['20 kg ile failure.','Omuz trap\'a çıkmasın.','Son 2–3 tekrar asıl uyaran.']},
+    {name:'İnkline SM Bench Press',sets:'3',reps:'5–6',rir:'RIR 1',guc:7.5,hip:8.0,
+     warmup:[{pct:55,rep:6}],
+     science:'OHP\'den ön delt yorgun, göğüs taze. Gün 4\'ün odağı omuz, göğüs tamamlayıcı.',
+     tips:['55 kg sabit 3 set.','Kürek kemikleri sıkıştırılmış.','Gün 1\'den daha düşük performans normal.']},
+    {name:'Pec Deck Fly (Makine)',sets:'2',reps:'10–12',rir:'Failure',guc:4.0,hip:9.0,
+     warmup:[],
+     science:'Kasılmış pozisyon göğüs gerilimi. Göğüs aktif, ısınma çöp hacim.',
+     tips:['Kollar kapandığında 1 sn.','Hafif ağırlık, temiz failure.','2 set yeterli.']},
+    {name:'Cable Rear Delt Fly',sets:'3',reps:'8–10',rir:'Failure',guc:3.0,hip:8.5,
+     warmup:[],
+     science:'Push günlerinin anterior delt yükünü dengeler. Posterior delt haftalık 5–6 set. Güray\'ın programında da var.',
+     tips:['Dirsekler hafif bükük.','Trap devreye girmesin.','Ağırlık düşük, form öncelikli.']},
+    {name:'Face Pull (Kablo)',sets:'2',reps:'12–15',rir:'Failure',guc:5.0,hip:8.5,
+     warmup:[],
+     science:'Posterior delt + rotator cuff sağlığı. External rotasyon bileşeni rotator cuff\'ı güçlendirir.',
+     tips:['Halat yüz hizasında.','55–60 kg hedef.','İki eli aynı anda dışa ve geriye.']},
+    {name:'Triceps Pushdown',sets:'3',reps:'6–8',rir:'Failure',guc:4.5,hip:8.5,
+     warmup:[],
+     science:'OHP ve İnkline\'dan triceps aktif. Lateral ve medial başı izole eder.',
+     tips:['Dirsekler gövdeye yapışık.','Tam uzanmada 1 sn.','Failure\'a git.']},
+    {name:'OH Triceps Extension',sets:'2',reps:'8–10',rir:'Failure',guc:5.0,hip:9.0,
+     warmup:[],
+     science:'Uzun başı gerilmiş pozisyonda çalıştırır. Pushdown + Extension tüm triceps başlarını kapsar.',
+     tips:['Gerilmiş pozisyonda 1 sn.','Dirsekler sabit.','Pushdown\'dan yorgun — ağırlığı ayarla.']}
+  ]},
+  {id:4,short:'G5',name:'Gün 5',sub:'Hibrit (Sırt & Bacak)',exercises:[
+    {name:'T-Bar Row',sets:'3',reps:'6–8',rir:'RIR 1–Failure',guc:8.0,hip:8.5,
+     warmup:[{pct:50,rep:8},{pct:70,rep:5},{pct:85,rep:3}],
+     science:'Günün ilk hareketi — tam ısınma gerektirir. Her iki pull gününde T-Bar sırt kalınlığını maksimize eder.',
+     tips:['3 ısınma seti — hareket örüntüsünü kilitle.','Tam uzanmada 1 sn.','Momentum kullanma.']},
+    {name:'Lat Pulldown V-bar',sets:'3',reps:'6–8',rir:'RIR 1',guc:6.0,hip:8.5,
+     warmup:[{pct:60,rep:8}],
+     science:'V-bar nötr tutuş alt lat fiberleri aktive eder. G2\'deki geniş tutuşla tamamlayıcı açı — tüm lat liflerini kapsar.',
+     tips:['T-Bar\'dan aktif, 1 ısınma yeterli.','Kollar tam uzandığında 1 sn.','Göğse değdir zirve noktasında.']},
+    {name:'Romanian Deadlift',sets:'2',reps:'5–6',rir:'RIR 1–2',guc:8.0,hip:8.5,
+     warmup:[{pct:55,rep:8},{pct:75,rep:4}],
+     science:'Hamstringleri gerilmiş pozisyonda (kalça fleksiyonunda) yükleyen en etkili compound. Sırt aktif, hamstring taze.',
+     tips:['Her ısınmada hamstring gerimi hisset.','Sırt düz — gerim yoksa ağırlık fazla.','Barı bacaklara yakın tut.']},
+    {name:'Cable Row',sets:'1',reps:'8–10',rir:'Failure',guc:7.0,hip:8.5,
+     warmup:[],
+     science:'Sırt çok yorgun, 1 kaliteli set 3 yorgun setten değerlidir. Güray minimal etkili hacim felsefesi.',
+     tips:['Ağırlık düşük, form mükemmel.','Uzanmada 1 sn, kasılmada 1 sn.','1 set yeterli.']},
+    {name:'Cable Curl',sets:'3',reps:'6–8',rir:'Failure',guc:4.0,hip:8.5,
+     warmup:[],
+     science:'Sırt hareketlerinden biceps aktif. Sabit kablo gerilimi tüm ROM boyunca yükler.',
+     tips:['Sırt hareketlerinden aktif — direkt gir.','Zirve noktasında 1 sn.','Failure.']},
+    {name:'Reverse Curl',sets:'2',reps:'10–12',rir:'Failure',guc:4.0,hip:8.0,
+     warmup:[],
+     science:'Pronasyon brachioradialis ve brachialis\'i maximize eder.',
+     tips:['Önce bu, sonra Hammer.','Bilek bükülmemeli.','15 kg × 10 hedef.']},
+    {name:'Hammer Curl',sets:'2',reps:'8–10',rir:'Failure',guc:4.0,hip:8.5,
+     warmup:[],
+     science:'Nötr bilek brachialis\'i izole eder. Reverse\'den sonra brachioradialis yorgun.',
+     tips:['Bilek nötral, dirsek sabit.','35 kg failure.','Reverse\'den sonra kolay gelir.']},
+    {name:'Leg Extension',sets:'2',reps:'6–8',rir:'Failure',guc:3.5,hip:9.0,
+     warmup:[{pct:55,rep:10}],
+     science:'Bacaklar sırt çalışmasından etkilenmez — quad taze. Haftalık quad hacmini tamamlar.',
+     tips:['Bacak taze, direkt gir.','Zirve noktasında 2 sn.','Failure.']},
+    {name:'Lying Leg Curl',sets:'3',reps:'8–10',rir:'Failure',guc:4.0,hip:8.5,
+     warmup:[],
+     science:'RDL hamstringleri aktive etti. 3 set haftalık hamstring hacmini tamamlar.',
+     tips:['RDL\'den hamstring aktif.','İniş 2 sn.','Failure.']},
+    {name:'Standing Calf Raise',sets:'3',reps:'12–15',rir:'Failure',guc:3.5,hip:8.5,
+     warmup:[],
+     science:'Gün 3 ile toplam 6 set — MEV eşiği. Bacaklar taze, kaliteli 3 set.',
+     tips:['Dip noktada 1–2 sn.','Zirve noktasında 1 sn.','Tam ROM kritik.']}
+  ]}
+];
+
+// ══════════════════════════════════════════════════
+// DATA — FOOD DATABASE
+// ══════════════════════════════════════════════════
+const FOOD_DB = {
+  'Tavuk & Et':[
+    {name:'Tavuk göğsü (150g)',cal:165,pro:35,carb:0,fat:3},
+    {name:'Tavuk göğsü (200g)',cal:220,pro:46,carb:0,fat:4},
+    {name:'Tavuk but (150g)',cal:220,pro:28,carb:0,fat:12},
+    {name:'Hindi göğsü (150g)',cal:155,pro:34,carb:0,fat:2},
+    {name:'Dana kıyma %10 (150g)',cal:210,pro:30,carb:0,fat:10},
+    {name:'Dana biftek (150g)',cal:250,pro:33,carb:0,fat:13},
+    {name:'Dana kaburga (150g)',cal:320,pro:28,carb:0,fat:22},
+    {name:'Kuzu pirzola (150g)',cal:280,pro:30,carb:0,fat:18},
+    {name:'Jambon (50g)',cal:65,pro:10,carb:1,fat:2},
+    {name:'Sucuk (50g)',cal:220,pro:9,carb:2,fat:20},
+    {name:'Salam (50g)',cal:140,pro:8,carb:1,fat:12},
+  ],
+  'Balık & Deniz':[
+    {name:'Somon (150g)',cal:280,pro:34,carb:0,fat:16},
+    {name:'Ton balığı konserve (100g)',cal:95,pro:22,carb:0,fat:1},
+    {name:'Levrek (150g)',cal:165,pro:32,carb:0,fat:4},
+    {name:'Çipura (150g)',cal:175,pro:30,carb:0,fat:6},
+    {name:'Karides (150g)',cal:120,pro:26,carb:1,fat:2},
+    {name:'Uskumru (150g)',cal:250,pro:30,carb:0,fat:14},
+    {name:'Hamsi (100g)',cal:180,pro:24,carb:0,fat:9},
+    {name:'Sardalya konserve (100g)',cal:200,pro:25,carb:0,fat:11},
+  ],
+  'Yumurta & Süt':[
+    {name:'Yumurta (1 adet)',cal:75,pro:6,carb:0,fat:5},
+    {name:'Yumurta (2 adet)',cal:150,pro:13,carb:1,fat:10},
+    {name:'Yumurta (3 adet)',cal:225,pro:19,carb:1,fat:15},
+    {name:'Yumurta beyazı (3 adet)',cal:50,pro:11,carb:1,fat:0},
+    {name:'Süt tam yağ (250ml)',cal:150,pro:8,carb:12,fat:8},
+    {name:'Süt %1.5 (250ml)',cal:110,pro:8,carb:12,fat:3},
+    {name:'Ayran (200ml)',cal:50,pro:4,carb:4,fat:2},
+  ],
+  'Protein & Süt Ürünleri':[
+    {name:'Whey Protein (1 ölçek)',cal:130,pro:27,carb:5,fat:2},
+    {name:'Whey Protein + süt (300ml)',cal:260,pro:35,carb:17,fat:7},
+    {name:'Protein Ocean Bar (60g)',cal:200,pro:20,carb:18,fat:7},
+    {name:'Yoğurt sade (200g)',cal:110,pro:10,carb:12,fat:3},
+    {name:'Yoğurt light (200g)',cal:70,pro:9,carb:8,fat:0},
+    {name:'Kefir (250ml)',cal:130,pro:9,carb:12,fat:5},
+    {name:'Lor peyniri (100g)',cal:90,pro:12,carb:3,fat:3},
+    {name:'Süzme yoğurt (150g)',cal:110,pro:12,carb:5,fat:4},
+    {name:'Cottage cheese (150g)',cal:130,pro:17,carb:5,fat:4},
+    {name:'Kaşar peyniri (30g)',cal:100,pro:7,carb:0,fat:8},
+    {name:'Beyaz peynir (50g)',cal:120,pro:8,carb:1,fat:10},
+    {name:'Ricotta (100g)',cal:170,pro:11,carb:3,fat:13},
+  ],
+  'Tahıl & Ekmek':[
+    {name:'Yulaf ezmesi (80g kuru)',cal:300,pro:11,carb:52,fat:5},
+    {name:'Yulaf ezmesi (50g kuru)',cal:190,pro:7,carb:33,fat:3},
+    {name:'Pirinç beyaz (100g pişmiş)',cal:130,pro:3,carb:28,fat:0},
+    {name:'Pirinç beyaz (150g pişmiş)',cal:195,pro:4,carb:42,fat:0},
+    {name:'Bulgur (100g pişmiş)',cal:110,pro:4,carb:23,fat:0},
+    {name:'Bulgur (150g pişmiş)',cal:165,pro:6,carb:35,fat:0},
+    {name:'Makarna (100g pişmiş)',cal:155,pro:6,carb:31,fat:1},
+    {name:'Tam buğday ekmeği (2 dilim)',cal:160,pro:6,carb:30,fat:2},
+    {name:'Beyaz ekmek (2 dilim)',cal:170,pro:5,carb:34,fat:2},
+    {name:'Kinoa (100g pişmiş)',cal:120,pro:4,carb:21,fat:2},
+    {name:'Granola (50g)',cal:220,pro:5,carb:32,fat:8},
+    {name:'Cornflakes (50g)',cal:185,pro:4,carb:42,fat:1},
+    {name:'Galeta (30g)',cal:120,pro:3,carb:22,fat:3},
+    {name:'Rice cake (2 adet)',cal:70,pro:2,carb:15,fat:0},
+    {name:'Pancake (2 adet)',cal:200,pro:6,carb:34,fat:5},
+  ],
+  'Sebze':[
+    {name:'Brokoli (150g)',cal:50,pro:4,carb:10,fat:0},
+    {name:'Ispanak (100g)',cal:25,pro:3,carb:3,fat:0},
+    {name:'Domates (1 orta)',cal:20,pro:1,carb:4,fat:0},
+    {name:'Salatalık (1 orta)',cal:15,pro:1,carb:3,fat:0},
+    {name:'Havuç (100g)',cal:40,pro:1,carb:10,fat:0},
+    {name:'Biber (1 adet)',cal:30,pro:1,carb:7,fat:0},
+    {name:'Mantar (100g)',cal:25,pro:3,carb:3,fat:0},
+    {name:'Kabak (150g)',cal:25,pro:2,carb:5,fat:0},
+    {name:'Patlıcan (150g)',cal:35,pro:1,carb:8,fat:0},
+    {name:'Marul (100g)',cal:15,pro:1,carb:2,fat:0},
+    {name:'Bezelye (100g)',cal:80,pro:5,carb:14,fat:0},
+    {name:'Patates haşlama (150g)',cal:130,pro:3,carb:30,fat:0},
+    {name:'Tatlı patates (150g)',cal:130,pro:2,carb:30,fat:0},
+    {name:'Mısır (100g)',cal:85,pro:3,carb:19,fat:1},
+  ],
+  'Meyve':[
+    {name:'Muz (1 orta)',cal:90,pro:1,carb:23,fat:0},
+    {name:'Elma (1 orta)',cal:80,pro:0,carb:21,fat:0},
+    {name:'Portakal (1 orta)',cal:60,pro:1,carb:15,fat:0},
+    {name:'Çilek (150g)',cal:50,pro:1,carb:12,fat:0},
+    {name:'Üzüm (100g)',cal:70,pro:1,carb:17,fat:0},
+    {name:'Kivi (2 adet)',cal:80,pro:1,carb:19,fat:1},
+    {name:'Armut (1 orta)',cal:100,pro:1,carb:25,fat:0},
+    {name:'Şeftali (1 orta)',cal:60,pro:1,carb:15,fat:0},
+    {name:'Karpuz (300g)',cal:90,pro:2,carb:22,fat:0},
+    {name:'Avokado (yarım)',cal:160,pro:2,carb:8,fat:15},
+    {name:'Hurma (3 adet)',cal:200,pro:2,carb:50,fat:0},
+    {name:'Blueberry (100g)',cal:55,pro:1,carb:14,fat:0},
+    {name:'Ananas (150g)',cal:75,pro:1,carb:19,fat:0},
+    {name:'Mango (150g)',cal:100,pro:1,carb:25,fat:0},
+  ],
+  'Kuruyemiş & Yağ':[
+    {name:'Fıstık ezmesi (30g)',cal:180,pro:8,carb:6,fat:16},
+    {name:'Badem (30g)',cal:170,pro:6,carb:6,fat:15},
+    {name:'Ceviz (30g)',cal:200,pro:4,carb:4,fat:20},
+    {name:'Fındık (30g)',cal:190,pro:4,carb:5,fat:18},
+    {name:'Antep fıstığı (30g)',cal:170,pro:6,carb:8,fat:14},
+    {name:'Kaju (30g)',cal:170,pro:5,carb:9,fat:14},
+    {name:'Tahin (15g)',cal:90,pro:3,carb:3,fat:8},
+    {name:'Zeytinyağı (10ml)',cal:90,pro:0,carb:0,fat:10},
+    {name:'Tereyağı (10g)',cal:75,pro:0,carb:0,fat:8},
+    {name:'Zeytin yeşil (50g)',cal:60,pro:0,carb:2,fat:6},
+    {name:'Chia tohumu (15g)',cal:70,pro:2,carb:6,fat:4},
+    {name:'Keten tohumu (15g)',cal:80,pro:3,carb:4,fat:6},
+  ],
+  'Baklagil':[
+    {name:'Nohut haşlama (100g)',cal:160,pro:9,carb:27,fat:3},
+    {name:'Mercimek çorbası (300ml)',cal:180,pro:12,carb:28,fat:3},
+    {name:'Kırmızı mercimek (100g pişmiş)',cal:115,pro:9,carb:20,fat:0},
+    {name:'Fasulye beyaz (100g pişmiş)',cal:140,pro:9,carb:25,fat:1},
+    {name:'Barbunya (100g pişmiş)',cal:130,pro:9,carb:24,fat:1},
+    {name:'Humus (50g)',cal:115,pro:4,carb:10,fat:7},
+    {name:'Tofu (100g)',cal:80,pro:8,carb:2,fat:4},
+  ],
+  'Hazır & Pratik':[
+    {name:'Omlet (2 yumurta + sebze)',cal:220,pro:16,carb:6,fat:14},
+    {name:'Tost (ekmek + kaşar)',cal:290,pro:14,carb:36,fat:10},
+    {name:'Tavuklu salata (büyük)',cal:280,pro:30,carb:12,fat:12},
+    {name:'Ton balıklı sandviç',cal:320,pro:28,carb:32,fat:8},
+    {name:'Protein pancake (2 adet)',cal:240,pro:22,carb:28,fat:5},
+    {name:'Bulgur + tavuk porsiyon',cal:380,pro:35,carb:40,fat:8},
+    {name:'Pirinç + kıyma porsiyon',cal:420,pro:32,carb:35,fat:14},
+    {name:'Yoğurt + granola',cal:280,pro:10,carb:42,fat:8},
+    {name:'Sebze çorbası (300ml)',cal:90,pro:4,carb:16,fat:2},
+    {name:'Mercimek köftesi (5 adet)',cal:180,pro:8,carb:28,fat:4},
+    {name:'Mücver (3 adet)',cal:200,pro:9,carb:20,fat:10},
+    {name:'Kuru fasulye porsiyon',cal:300,pro:16,carb:42,fat:6},
+  ],
+  'İçecek':[
+    {name:'Kahve siyah (200ml)',cal:5,pro:0,carb:1,fat:0},
+    {name:'Kahve sütlü (200ml)',cal:60,pro:3,carb:6,fat:3},
+    {name:'Çay (200ml)',cal:2,pro:0,carb:0,fat:0},
+    {name:'Portakal suyu (200ml)',cal:90,pro:1,carb:21,fat:0},
+    {name:'Smoothie meyve (300ml)',cal:150,pro:2,carb:36,fat:1},
+    {name:'Protein shake + süt',cal:260,pro:35,carb:17,fat:7},
+    {name:'Boza (200ml)',cal:140,pro:3,carb:30,fat:1},
+    {name:'Kola (330ml)',cal:140,pro:0,carb:35,fat:0},
+  ],
+};
+
+// ══════════════════════════════════════════════════
+// DATA — SUPPLEMENTS
+// ══════════════════════════════════════════════════
+const SUPPLEMENTS = [
+  {id:'kreatin',name:'Kreatin',dose:'5g',time:'Uyanış aç karnına',tag:'morning',note:'5g su ile. Tutarlılık şart — antrenman günü fark etmez.'},
+  {id:'elektrolit',name:'Elektrolit Blend',dose:'1 servis',time:'Uyanış aç karnına',tag:'morning',note:'Su ile karıştır. Antrenman günlerinde alıyorsan sabah pratik.'},
+  {id:'d3',name:'D3+K2',dose:'2000–4000 IU',time:'Kahvaltıyla',tag:'morning',note:'Yağda çözünür — yağlı yemekle al. K2 kalsiyumu doğru yönlendirir.'},
+  {id:'multi',name:'Multivitamin',dose:'1 tablet',time:'Kahvaltıyla',tag:'morning',note:'Yemekle al, mide rahatsızlığını önler. Çinko içeriyorsa gece magnezyumla alma.'},
+  {id:'omega3',name:'Omega-3',dose:'2–3g EPA+DHA',time:'Kahvaltıyla',tag:'morning',note:'Yemekle al. İnflamasyonu düşürür, toparlanmayı hızlandırır.'},
+  {id:'collagen',name:'Collagen+HA',dose:'1 ölçek',time:'Kahvaltıyla',tag:'morning',note:'C vitaminiyle birlikte emilim %30–40 artar. Eklem sağlığı için kritik.'},
+  {id:'hydro',name:'HydroPrime',dose:'3g',time:'Ant. öncesi 30 dk',tag:'pre',note:'Su ile. Hücre içi hidrasyon ve kan hacmi artışı. Kreatin varsa sinerjik.'},
+  {id:'whey',name:'Whey Protein',dose:'25–40g',time:'Antrenman sonrası',tag:'post',note:'Su veya süt ile. Günlük protein hedefi 160g — bu hedefin bir parçası.'},
+  {id:'mg',name:'Magnezyum',dose:'300–400mg',time:'Yatmadan 1–2 saat önce',tag:'night',note:'Glisinat formu mide dostu. Uyku kalitesi 2–3 haftada belirgin artar. Çinkoyla aynı anda alma.'},
+];
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+let currentDay = 0;
+let selectedEx = null;
+let currentView = 'beslenme';
+let dayType = 'training';
+let meals = {sabah:[], ogle:[], aksam:[]};
+let waterCount = 0;
+let suppDone = {};
+let activeCategory = 'Tümü';
+let currentMealTarget = 'sabah';
+
+const TARGETS = {
+  training:{cal:2300,pro:160,carb:240,fat:65},
+  rest:{cal:2000,pro:150,carb:200,fat:60}
+};
+
+// ══════════════════════════════════════════════════
+// VIEW SWITCHING
+// ══════════════════════════════════════════════════
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tbtn-'+v).classList.add('active');
+  if(v==='program') renderProgram();
+  if(v==='supplement') renderSupp();
+}
+
+// ══════════════════════════════════════════════════
+// SIDENAV
+// ══════════════════════════════════════════════════
+function renderSidenav(){
+  document.getElementById('sidenav').innerHTML=DAYS.map((d,i)=>`
+    <button class="snbtn${i===currentDay?' active':''}" onclick="setDay(${i})">
+      <div class="sndot"></div>
+      <div class="snlabel">${d.short}</div>
+    </button>`).join('');
+}
+function setDay(d){
+  currentDay=d;
+  selectedEx=null;
+  renderSidenav();
+  if(currentView==='antrenman') renderWorkout();
+}
+
+// ══════════════════════════════════════════════════
+// BESLENME
+// ══════════════════════════════════════════════════
+function setDayType(t){
+  dayType=t;
+  document.querySelectorAll('.dtbtn').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='training')||(i===1&&t==='rest')));
+  const tg=TARGETS[t];
+  document.getElementById('t-cal').textContent=tg.cal;
+  document.getElementById('t-pro').textContent=tg.pro+'g';
+  document.getElementById('t-carb').textContent=tg.carb+'g';
+  document.getElementById('t-fat').textContent=tg.fat+'g';
+  updateMacros();
+}
+
+function addFood(){
+  const name=document.getElementById('f-name').value.trim();
+  const cal=parseFloat(document.getElementById('f-cal').value)||0;
+  const pro=parseFloat(document.getElementById('f-pro').value)||0;
+  const carb=parseFloat(document.getElementById('f-carb').value)||0;
+  const fat=parseFloat(document.getElementById('f-fat').value)||0;
+  if(!name){showToast('Yemek adı gir');return;}
+  if(!cal){showToast('Kalori gir');return;}
+  meals[currentMealTarget].push({id:Date.now(),name,cal,pro,carb,fat});
+  clearInputs();
+  renderMeals();
+  updateMacros();
+  showToast(name+' eklendi ✓');
+}
+
+function addQuick(food){
+  meals[currentMealTarget].push({id:Date.now(),...food});
+  renderMeals();
+  updateMacros();
+  showToast(food.name+' eklendi ✓');
+}
+
+function removeFood(meal,id){
+  meals[meal]=meals[meal].filter(f=>f.id!==id);
+  renderMeals();
+  updateMacros();
+}
+
+function clearInputs(){
+  ['f-name','f-cal','f-pro','f-carb','f-fat'].forEach(id=>document.getElementById(id).value='');
+}
+
+function renderMeals(){
+  const sections=[
+    {key:'sabah',label:'Sabah Öğünü'},
+    {key:'ogle',label:'Öğle Öğünü'},
+    {key:'aksam',label:'Akşam Öğünü'}
+  ];
+  document.getElementById('meal-sections').innerHTML=sections.map(s=>{
+    const items=meals[s.key];
+    const total=items.reduce((a,f)=>({cal:a.cal+f.cal,pro:a.pro+f.pro}),{cal:0,pro:0});
+    const isActive=currentMealTarget===s.key;
+    return`<div class="meal-section">
+      <div class="meal-section-hdr" onclick="setMealTarget('${s.key}')" style="cursor:pointer;">
+        <div class="meal-section-title" style="color:${isActive?'var(--accent2)':'var(--muted2)'}">
+          ${isActive?'▶ ':''} ${s.label}
+        </div>
+        <div class="meal-section-cal">${total.cal} kcal · ${total.pro}g P</div>
+      </div>
+      <div class="meal-list">
+        ${items.length===0?`<div class="empty-msg">${s.label} için yemek ekle — üsteki veritabanından seç</div>`
+        :items.map(f=>`<div class="meal-item">
+          <div class="meal-name">${f.name}</div>
+          <div class="meal-macro" style="color:var(--accent)">${f.cal} kcal</div>
+          <div class="meal-macro" style="color:var(--protein)">${f.pro}g P</div>
+          <div class="meal-macro" style="color:var(--carb)">${f.carb}g K</div>
+          <div class="meal-macro" style="color:var(--fat)">${f.fat}g Y</div>
+          <button class="meal-del" onclick="removeFood('${s.key}',${f.id})">×</button>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMealTarget(t){
+  currentMealTarget=t;
+  renderMeals();
+}
+
+function updateMacros(){
+  const all=[...meals.sabah,...meals.ogle,...meals.aksam];
+  const tot=all.reduce((a,f)=>({cal:a.cal+f.cal,pro:a.pro+f.pro,carb:a.carb+f.carb,fat:a.fat+f.fat}),{cal:0,pro:0,carb:0,fat:0});
+  const tg=TARGETS[dayType];
+  const pct=Math.min(tot.cal/tg.cal,1);
+  const circ=364.4;
+  document.getElementById('ring-cal').textContent=Math.round(tot.cal);
+  document.getElementById('ring-fill').style.strokeDashoffset=circ-pct*circ;
+  document.getElementById('ring-fill').style.stroke=tot.cal>tg.cal?'var(--red)':'var(--accent)';
+  const rem=tg.cal-Math.round(tot.cal);
+  const rel=document.getElementById('ring-remain');
+  rel.textContent=rem>=0?rem+' kcal kaldı':Math.abs(rem)+' kcal fazla';
+  rel.style.color=rem>=0?'var(--green)':'var(--red)';
+  document.getElementById('bar-pro').style.width=Math.min(tot.pro/tg.pro*100,100)+'%';
+  document.getElementById('bar-carb').style.width=Math.min(tot.carb/tg.carb*100,100)+'%';
+  document.getElementById('bar-fat').style.width=Math.min(tot.fat/tg.fat*100,100)+'%';
+  const mealCount=[meals.sabah,meals.ogle,meals.aksam].filter(m=>m.length>0).length;
+  document.getElementById('bar-meal').style.width=(mealCount/3*100)+'%';
+  document.getElementById('val-pro').textContent=`${Math.round(tot.pro)} / ${tg.pro}g`;
+  document.getElementById('val-carb').textContent=`${Math.round(tot.carb)} / ${tg.carb}g`;
+  document.getElementById('val-fat').textContent=`${Math.round(tot.fat)} / ${tg.fat}g`;
+  document.getElementById('val-meal').textContent=`${mealCount} / 3`;
+}
+
+function renderFoodDB(){
+  const q=(document.getElementById('food-search')?.value||'').toLowerCase();
+  const cats=['Tümü',...Object.keys(FOOD_DB)];
+  document.getElementById('cat-btns').innerHTML=cats.map(c=>
+    `<button class="catbtn${activeCategory===c?' active':''}" onclick="setCategory('${c}')">${c}</button>`
+  ).join('');
+  let items;
+  if(q){items=Object.values(FOOD_DB).flat().filter(f=>f.name.toLowerCase().includes(q));}
+  else if(activeCategory==='Tümü'){items=Object.values(FOOD_DB).flat();}
+  else{items=FOOD_DB[activeCategory]||[];}
+  document.getElementById('food-grid').innerHTML=items.map(f=>
+    `<button class="fbtn" onclick='addQuick(${JSON.stringify(f)})' title="${f.cal}kcal P:${f.pro}g K:${f.carb}g Y:${f.fat}g">${f.name}</button>`
+  ).join('');
+}
+
+function setCategory(cat){
+  activeCategory=cat;
+  document.getElementById('food-search').value='';
+  renderFoodDB();
+}
+
+function filterFoods(){
+  activeCategory='Tümü';
+  renderFoodDB();
+}
+
+// ══════════════════════════════════════════════════
+// WATER
+// ══════════════════════════════════════════════════
+function renderWater(){
+  document.getElementById('water-glasses').innerHTML=Array.from({length:14},(_,i)=>
+    `<div class="wglass${i<waterCount?' filled':''}" onclick="toggleWater(${i})">💧</div>`
+  ).join('');
+  document.getElementById('water-total').textContent=`${(waterCount*0.25).toFixed(2)} / 3.5L`;
+}
+function toggleWater(i){waterCount=i<waterCount?i:i+1;renderWater();}
+
+// ══════════════════════════════════════════════════
+// ANTRENMAN
+// ══════════════════════════════════════════════════
+function renderWorkout(){
+  const d=DAYS[currentDay];
+  document.getElementById('workout-day-title').textContent=d.name+' — '+d.sub;
+  document.getElementById('ex-list-inner').innerHTML=d.exercises.map((ex,i)=>`
+    <div class="ex-card${selectedEx===i?' sel':''}" onclick="selectEx(${i})">
+      <div>
+        <div class="ex-card-name">${ex.name}</div>
+        <div class="ex-card-meta">${ex.sets} set · ${ex.reps} rep · ${ex.rir}</div>
+      </div>
+      <div class="ex-badges">
+        <div class="ebadge eb-g">G${ex.guc}</div>
+        <div class="ebadge eb-h">H${ex.hip}</div>
+      </div>
+    </div>`).join('');
+  if(selectedEx!==null) renderExDetail(d.exercises[selectedEx]);
+}
+
+function selectEx(i){
+  selectedEx=i;
+  renderWorkout();
+}
+
+function renderExDetail(ex){
+  const warmupRows=ex.warmup.map((w,i)=>`
+    <tr><td class="set-type-warm">IS ${i+1}</td>
+    <td class="set-type-warm">— kg</td>
+    <td class="set-type-warm">%${w.pct}</td>
+    <td class="set-type-warm">${w.rep} tekrar</td></tr>`).join('');
+  const workRows=Array.from({length:parseInt(ex.sets)},(_,i)=>`
+    <tr><td class="set-type-work">Ç ${i+1}</td>
+    <td class="set-type-work">—</td>
+    <td class="set-type-work">—</td>
+    <td class="set-type-work">${ex.reps} rep</td></tr>`).join('');
+  const tips=ex.tips.map(t=>`<div class="tip-row"><div class="tip-dot">›</div><div>${t}</div></div>`).join('');
+  document.getElementById('ex-detail').innerHTML=`
+    <div class="ex-name-big">${ex.name}</div>
+    <div class="ex-badges-row">
+      <div class="badge-info">Güç: ${ex.guc}/10</div>
+      <div class="badge-info">Hipertrofi: ${ex.hip}/10</div>
+      <div class="badge-info">${ex.sets} set</div>
+      <div class="badge-info">${ex.reps} rep</div>
+      <div class="badge-info">${ex.rir}</div>
+    </div>
+    <div class="ex-sci">${ex.science}</div>
+    ${ex.warmup.length>0?`
+    <div class="sec-title">Setler</div>
+    <table class="set-table">
+      <tr><th>Tip</th><th>Ağırlık</th><th>%</th><th>Rep</th></tr>
+      ${warmupRows}${workRows}
+    </table>`:`
+    <div class="sec-title">Setler</div>
+    <table class="set-table">
+      <tr><th>Tip</th><th>Ağırlık</th><th></th><th>Rep</th></tr>
+      ${workRows}
+    </table>`}
+    <div class="sec-title">Teknik Notlar</div>
+    ${tips}`;
+}
+
+// ══════════════════════════════════════════════════
+// PROGRAM
+// ══════════════════════════════════════════════════
+function renderProgram(){
+  document.getElementById('prog-grid').innerHTML=DAYS.map(d=>`
+    <div class="prog-day">
+      <div class="prog-day-title">${d.name}</div>
+      <div class="prog-day-sub">${d.sub}</div>
+      ${d.exercises.map(ex=>`
+        <div class="prog-ex">
+          <div class="prog-ex-name">${ex.name}</div>
+          <div class="prog-ex-meta">${ex.sets}×${ex.reps}
+            <span class="rir-badge ${ex.rir.includes('Failure')?'rb-fail':'rb-rir'}">${ex.rir}</span>
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+// SUPPLEMENT
+// ══════════════════════════════════════════════════
+function renderSupp(){
+  // Progress grid
+  document.getElementById('supp-progress').innerHTML=SUPPLEMENTS.map(s=>`
+    <div class="sp-item${suppDone[s.id]?' done':''}" onclick="toggleSupp('${s.id}')">
+      <div class="sp-name">${s.name}</div>
+      <div class="sp-check">${suppDone[s.id]?'✅':'⬜'}</div>
+    </div>`).join('');
+
+  // Timeline
+  const slots=[
+    {tag:'morning',label:'Uyanış & Kahvaltı',tagClass:'tag-morning',ids:['kreatin','elektrolit','d3','multi','omega3','collagen']},
+    {tag:'pre',label:'Antrenman Öncesi 30 dk',tagClass:'tag-pre',ids:['hydro']},
+    {tag:'post',label:'Antrenman Sonrası',tagClass:'tag-post',ids:['whey']},
+    {tag:'night',label:'Yatmadan 1–2 Saat Önce',tagClass:'tag-night',ids:['mg']},
+  ];
+  document.getElementById('supp-timeline').innerHTML=slots.map(slot=>{
+    const items=SUPPLEMENTS.filter(s=>slot.ids.includes(s.id));
+    return`<div class="supp-slot">
+      <div class="supp-slot-hdr">
+        <div class="slot-time">${slot.label}</div>
+        <div class="slot-items">
+          ${items.map(s=>`
+            <div class="slot-pill${suppDone[s.id]?' done':''}" onclick="toggleSupp('${s.id}')">
+              ${suppDone[s.id]?'✓ ':''} ${s.name} ${s.dose}
+            </div>`).join('')}
+        </div>
+        <div class="slot-tag ${slot.tagClass}">${slot.tag==='morning'?'Sabah':slot.tag==='pre'?'Ön':slot.tag==='post'?'Son':'Gece'}</div>
+      </div>
+      ${items.map(s=>`<div class="supp-note"><b>${s.name}:</b> ${s.note}</div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function toggleSupp(id){
+  suppDone[id]=!suppDone[id];
+  renderSupp();
+}
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+let tt;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(tt);
+  tt=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+function init(){
+  renderSidenav();
+  renderWorkout();
+  renderFoodDB();
+  renderMeals();
+  updateMacros();
+  renderWater();
+}
+init();
+</script>
+</body>
+</html>
